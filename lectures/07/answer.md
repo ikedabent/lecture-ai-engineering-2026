@@ -4,23 +4,73 @@
 
 <!-- アカウント ID・メールアドレス・トークン・パスワード・画面の URL は書かないでください。`aws sts get-caller-identity` の `Arn` にはメールアドレスが含まれるので貼りません。plan は、problem.md の STEP 3 の手順 5 のコマンド（`terraform show -no-color day7.tfplan | sed ...`）の結果から貼ります。終わらなかった STEP は、空欄のままでかまいません。 -->
 
-- STEP 3 の plan の最後の行：
+- STEP 3 の plan の最後の行：Plan: 36 to add, 0 to change, 0 to destroy.
 - STEP 3 の plan のうち、`aws_lambda_function.chat` のブロック（`# aws_lambda_function.chat will be created` の行から、対応する `}` まで）：
 
 ```text
+  # aws_lambda_function.chat will be created
+  + resource "aws_lambda_function" "chat" {
+      + architectures                  = (known after apply)
+      + arn                            = (known after apply)
+      + code_sha256                    = (known after apply)
+      + filename                       = "./.build/chat_lambda.zip"
+      + function_name                  = "simplechat-chat"
+      + handler                        = "index.lambda_handler"
+      + id                             = (known after apply)
+      + invoke_arn                     = (known after apply)
+      + last_modified                  = (known after apply)
+      + memory_size                    = 128
+      + package_type                   = "Zip"
+      + publish                        = false
+      + qualified_arn                  = (known after apply)
+      + qualified_invoke_arn           = (known after apply)
+      + region                         = "us-east-1"
+      + reserved_concurrent_executions = -1
+      + response_streaming_invoke_arn  = (known after apply)
+      + role                           = (known after apply)
+      + runtime                        = "python3.14"
+      + signing_job_arn                = (known after apply)
+      + signing_profile_version_arn    = (known after apply)
+      + skip_destroy                   = false
+      + source_code_hash               = "97za2F2JQ5p2DkQFhVZZKgsRebHPG5rElraaqnXIPoM="
+      + source_code_size               = (known after apply)
+      + tags_all                       = {
+          + "Environment" = "Dev"
+          + "ManagedBy"   = "Terraform"
+          + "Project"     = "simplechat"
+        }
+      + timeout                        = 30
+      + version                        = (known after apply)
 
+      + environment {
+          + variables = {
+              + "MODEL_ID"                = "us.amazon.nova-lite-v1:0"
+              + "SHARED_BEDROCK_ROLE_ARN" = "arn:aws:iam::<ACCOUNT_ID>:role/simplechat-shared-bedrock"
+            }
+        }
+
+      + ephemeral_storage (known after apply)
+
+      + logging_config (known after apply)
+
+      + tracing_config (known after apply)
+    }
 ```
 
-- STEP 4 の apply の最後の行：
-- STEP 4 の `cloudfront_distribution_id`：
-- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：
+- STEP 4 の apply の最後の行：Apply complete! Resources: 36 added, 0 changed, 0 destroyed.
+- STEP 4 の `cloudfront_distribution_id`："E35F1IQM6PXEOY"
+- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：HTTP/2 401 
 - STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
 
 ```text
+Using model: us.amazon.nova-lite-v1:0
 
+Bedrock response: {"output": {"message": {"content": [{"text": "ドラえもんは、藤本弘（藤本哲郎）によって創作された日本の漫画『ドラえもん』の主人公である。1969年に『週刊少年サンデー』で連載が開始され、その後多くのアニメ化、映画化作品にもなっている。\n\n### 特徴\n- **外見**: ネコ型ロボットで、青い毛並みと赤い耳、丸い目が特徴。服装は、赤いリボンと青いズボンを着用している。\n- **誕生**: 22世紀の科学技術が発達した時代からやってきた。ドラえもんは、のび太を助けるために送り込まれた。\n- **道具**: 4次元ポケットから様々な未来の道具を取り出して、のび太やその友人たちを助ける。これらの道具には「のび太を叱る巻き返し笛」や「空気鉛筆」、「タイムマシン」など、多岐にわたる。\n- **性格**: 基本的に優しく、心優しい性格で、のび太の友情や努力を応援する。しかし、のび太の怠け癖や泣き虫な性格にイライラすることもしばしば。\n\n### 主な登場人物\n- **野比のび太**: 主人公の少年。怠け者で、勉強が苦手だが、純粋で友情に厚い。\n- **源静香**: のび太の幼なじみで、しっかり者。のび太をよく叱る役回りだが、のび太のことを本当に大切に思っている。\n- **剛田武**: のび太の友人で、少し短気で乱暴な性格。\n- **出木杉英才**: のび太のクラスメイトで、頭脳明晰な少年。のび太とは対照的。\n\n### 影響力\nドラえもんは、多くの子供たちに愛され、日本のみならず世界中で多くのファンを獲得している。また、道具を用いた科学的な発想や、友情、努力の大切さを教えてくれるストーリーは、多くの人々の心に響いている。\n\n### メディア展開\n- **アニメ**:"}]], "role": "assistant"}}, "stopReason": "max_tokens", "usage": {"inputTokens": 5, "outputTokens": 512, "totalTokens": 517, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+
+REPORT RequestId: c927ae8e-ce17-4a8a-827b-22002cb5f479    Duration: 9350.75 ms     Billed Duration: 9694 ms        Memory Size: 128 MB     Max Memory Used: 92 MB  Init Duration: 342.94 ms
 ```
 
-- 気づき・疑問：
+- 気づき・疑問：用意されたファイルを利用して次々実行しているだけで、実際の構築ではこれらを自ら作成しなくてはならず、フロントエンド・バックエンド・インフラの知識が必要だとわかった。
 
 ## 宿題
 
