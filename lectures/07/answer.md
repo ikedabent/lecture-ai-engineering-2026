@@ -79,28 +79,32 @@ REPORT RequestId: c927ae8e-ce17-4a8a-827b-22002cb5f479    Duration: 9350.75 ms  
 - どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
 - やったこと：
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
+- 動作：2026-12-05T17:31:46.055Z にログイン。Using model: us.amazon.nova-lite-v1:0 のモデルを使用。Duration: 9350.75 msの実行時間を要した。
+- 公開範囲：URLは知っていれば誰でもアクセス可能だが、サインアップはCognitoに登録済みのメールアドレスに限られ、ログインしないとチャットが使えない。認証情報のないAPIは "HTTP/2 401" ステータスとなり、失敗する。
+- 構成：terraform state list の出力結果のawsサービス名と突合すれば自明のため記載は省略
+- 月額試算：100人 x 1日10回 x 20日 = 20,000回/月、したがって　推論の月額 = 20,000 x (2 x 0.06 + 512 x 0.24) / 1,000,000 = $2.46
 - AI ツールを使った箇所と、自分で確かめた範囲：
-- 気づき・疑問：
+- 気づき・疑問：モデルを適切に使用すれば、かなりの回数の推論があっても安く済む。
 
 ### 実装 の記録
 
 <!-- 実装まで進んだら書きます。 -->
 
-- 変更したところと理由：
-- plan の差分（最後の行と、変わるリソース）：
-- 変更の前後の結果（同じ質問での違い）：
-- 戻し方と、戻した結果：
+- 変更したところと理由：チャットの質問「ドラえもんとはどういう漫画であるか、主要な登場人物をまとめながら説明してください。」に対して、回答が途中で切れてしまったため、最大トークン数を変更した。 simplechat の index.py ファイルのrequest_payload 内の "maxTokens":  を 512 から 2048 に変更した。
+- plan の差分（最後の行と、変わるリソース）：Plan: 0 to add, 1 to change, 0 to destroy. aws_lambda_function.chat
+- 変更の前後の結果（同じ質問での違い）：前回は途中で切れていた回答が、最後まで表示された。
+- 戻し方と、戻した結果：変更した際と基本的に同じ。設定を 512 に戻し、terraform で初期化して変更計画の plan を作成、apply で適用し確認を行う。戻した結果は、やはり回答の途中で token が足らず途切れる結果となった。なお、LLMは聞くたびに回答が異なる印象だが、今回は全て同じ回答となった。
 
 ### 発展1 の記録
 
 <!-- 発展1 まで進んだら書きます。API キーは書きません。 -->
 
-- 接続先と、使ったモデル：
-- API の仕様（認証・リクエストとレスポンスの形）：
-- API キーの渡し方：
-- 観測した失敗と、その原因・修正の根拠：
-- 動作の結果（Lambda のログなど）：
-- 元に戻した結果（発展2 に進む場合。plan の最後の行と、ログの `Using model:`）：
+- 接続先と、使ったモデル：Google Gemini Developer API, "gemini-3.5-flash-lite"
+- API の仕様（認証・リクエストとレスポンスの形）：x-goog-api-key ヘッダー付きの HTTPS POST で、発言を contents[].parts[].text として渡す。画面上の assistant は Gemini に送るときに model に変換する。回答本文は candidates[0].content.parts から取得し、トークン情報は usageMetadata で確認する。
+- API キーの渡し方：Codespaces secret に保存してあるキーを AWS Secrets Manager に保存した。Lambda の環境変数にシークレットの ARN を渡し、実行ロールにはその ARN を対象にした secretsmanager:GetSecretValue を付与した。
+- 観測した失敗と、その原因・修正の根拠：当初、index.py のコメントアウトに不備があり、 Request failed with status code 502 が表示されエラーとなった。
+- 動作の結果（Lambda のログなど）：gemini にモデルを切り替え回答させることができた。 Using model: gemini-3.5-flash-lite, Gemini response: {'usageMetadata': {'promptTokenCount': 2093, 'candidatesTokenCount': 508, 'totalTokenCount': 2601, 'promptTokensDetails': [{'modality': 'TEXT', 'tokenCount': 2093}], 'serviceTier': 'standard'}, 'finishReason': 'MAX_TOKENS', 'blockReason': None}, REPORT RequestId: ee80da61-d388-4abc-bb70-c57f3bb57e11      Duration: 4745.44 ms    Billed Duration: 5133 ms        Memory Size: 128 MB      Max Memory Used: 92 MB  Init Duration: 387.26 ms
+- 元に戻した結果（発展2 に進む場合。plan の最後の行と、ログの `Using model:`）：Plan: 0 to add, 1 to change, 1 to destroy.,  model_id = "us.amazon.nova-lite-v1:0"
 
 ### 発展2 の記録
 
@@ -124,6 +128,9 @@ REPORT RequestId: c927ae8e-ce17-4a8a-827b-22002cb5f479    Duration: 9350.75 ms  
 <!-- 宿題まで書き終え、もう AWS を使わないと決めたときに片付けて、この欄を書いて push します。
      期限を過ぎても発展を続ける場合は「後で行う」を選んで予定の時期を書き、片付けたらこの欄を書き直して push します。 -->
 
-- 片付けの状況：済 / 後で行う（予定の時期：　　）
-- `terraform destroy` の最後の行：
-- state 用のバケットの削除（`delete-state-bucket.sh` の最後の行。バケット名に含まれるアカウント ID は伏せます）：
+- 片付けの状況：済
+- `terraform destroy` の最後の行：Destroy complete! Resources: 36 destroyed.
+- state 用のバケットの削除（`delete-state-bucket.sh` の最後の行。バケット名に含まれるアカウント ID は伏せます）：Versions: 24 件を削除しました。
+DeleteMarkers: 14 件を削除しました。
+バケット simplechat-tfstate-************-us-east-1 を削除しました。, "Name": "simplechat/gemini-api-key",
+    "DeletionDate": "2026-12-05T19:49:41.139000+00:00"
